@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Eiersalat mit Bacon, Remoulade und Frühlingszwiebeln</title>
+    <link rel="stylesheet" href="../../styles_detail.css">
+    <script async src="//platform.getbring.com/widgets/import.js"></script>
+</head>
+<body>
+    <div class="recipe" itemscope itemtype="http://schema.org/Recipe">
+
+        <div class="recipe-header">
+            <a href="#" class="close" onclick="history.back(); return false;"></a>
+
+            <img src="../../images/Fast%20Basics/Eiersalat%20mit%20Bacon.jpg" itemprop="image" alt="Eiersalat
+mit Bacon, Remoulade und Frühlingszwiebeln"/>
+            <div>
+                <h1 itemprop="name">Eiersalat mit Bacon, Remoulade und
+Frühlingszwiebeln</h1>
+                <p><span>Von </span><span itemprop="author">Cloer, Bacon
+und Zucker nach kochbar.de</span></p>
+                <p><span>Portionen: </span><span itemprop="recipeYield">4
+Portionen</span></p>
+                <p><span>Zubereitungszeit: </span><span itemprop="prepTime">30
+Minuten</span></p>
+            </div>
+        </div>
+
+        <div class="ingredients-steps">
+            <div class="ingredients">
+                <h2>Zutaten</h2>
+                <ul itemprop="recipeIngredient">
+                                            <li>8 Eier (Größe M)</li>
+                                            <li>100 g Bacon (in
+Scheiben)</li>
+                                            <li>2 Frühlingszwiebeln</li>
+                                            <li>8 Gewürzgurken, klein
+(ca. 150 g)</li>
+                                            <li>100 g Remoulade</li>
+                                            <li>50 g Naturjoghurt</li>
+                                            <li>1 TL Senf,
+mittelscharf</li>
+                                            <li>2 TL Gurkenwasser (aus
+dem Gurkenglas)</li>
+                                            <li>1 Prise Zucker</li>
+                                            <li>Salz und Pfeffer</li>
+                                    </ul>
+            </div>
+
+            <div class="steps">
+                <h2>Zubereitung</h2>
+                <ul class="check-list" itemprop="recipeInstructions">
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Wasser im Wasserkocher
+aufkochen und in einen Topf geben. Eier anstechen, vorsichtig
+hineinlegen und 10 Min. hart kochen. Kalt abschrecken und in kaltem
+Wasser abkühlen lassen.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Währenddessen Bacon in
+kleine Würfel schneiden. In einer Pfanne ohne Fett bei mittlerer Hitze
+4–5 Min. braten, bis er gebräunt, aber nicht zu kross ist. Auf
+Küchenpapier abtropfen und abkühlen lassen.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Während der Bacon brät,
+Frühlingszwiebeln waschen, trocknen und in feine Ringe schneiden.
+Gewürzgurken klein würfeln.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">In einer großen
+Schüssel Remoulade, Joghurt, Senf, Gurkenwasser und Zucker verrühren.
+Mit Salz und Pfeffer würzen. (Abweichung vom Original: Cloer nimmt 50 g
+Remoulade und 100 g Joghurt, hier umgekehrt. Die Remoulade entspricht
+etwa der Menge von kochbar.de für 8 Eier, von dort auch die Prise
+Zucker.)</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Eier pellen und grob
+hacken. Mit Bacon, Frühlingszwiebeln und Gewürzgurken zur Soße geben und
+vorsichtig untermengen.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Abgedeckt ca. 30 Min.
+im Kühlschrank ziehen lassen. Vor dem Servieren noch einmal mit Salz,
+Pfeffer und etwas Gurkenwasser abschmecken.</label>
+                        </li>
+                                    </ul>
+            </div>
+        </div>
+
+        <div data-bring-import style="display:none">
+            <a href="https://www.getbring.com">Bring! Einkaufsliste App für iPhone und Android</a>
+        </div>
+
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const items = document.querySelectorAll('.check-list li');
+        
+            items.forEach((li, index) => {
+                const checkbox = li.querySelector('input[type="checkbox"]');
+                const label = li.querySelector('label');
+        
+                const uniqueId = "step-"+(index + 1); // creates step-1, step-2, etc.
+
+                checkbox.id = uniqueId;
+                label.htmlFor = uniqueId;
+            });
+        });
+        </script>
+
+</body>
+</html>
