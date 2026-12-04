@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lángos mit Knoblauch-Schmand, Käse und Schinken</title>
+    <link rel="stylesheet" href="../../styles_detail.css">
+    <script async src="//platform.getbring.com/widgets/import.js"></script>
+</head>
+<body>
+    <div class="recipe" itemscope itemtype="http://schema.org/Recipe">
+
+        <div class="recipe-header">
+            <a href="#" class="close" onclick="history.back(); return false;"></a>
+
+            <img src="../../images/Internationales/Langos.jpg" itemprop="image" alt="Lángos
+mit Knoblauch-Schmand, Käse und Schinken"/>
+            <div>
+                <h1 itemprop="name">Lángos mit Knoblauch-Schmand, Käse
+und Schinken</h1>
+                <p><span>Von </span><span itemprop="author">joeskochwelt
+(Instagram)</span></p>
+                <p><span>Portionen: </span><span itemprop="recipeYield">6
+Stück</span></p>
+                <p><span>Zubereitungszeit: </span><span itemprop="prepTime">45
+Minuten (plus 1 Std. Gehzeit)</span></p>
+            </div>
+        </div>
+
+        <div class="ingredients-steps">
+            <div class="ingredients">
+                <h2>Zutaten</h2>
+                <ul itemprop="recipeIngredient">
+                                            <li>Für den Teig:</li>
+                                            <li>270 g Wasser,
+lauwarm</li>
+                                            <li>14 g frische Hefe (⅓
+Würfel)</li>
+                                            <li>450 g Mehl (plus etwas
+für die Arbeitsfläche)</li>
+                                            <li>1½ TL Salz</li>
+                                            <li>3 EL Öl (1 EL für den
+Teig, 2 EL zum Bepinseln)</li>
+                                            <li>Für die Soße:</li>
+                                            <li>300 g Schmand
+(alternativ Crème fraîche)</li>
+                                            <li>1 Knoblauchzehe</li>
+                                            <li>Salz und Pfeffer</li>
+                                            <li>Zum Belegen:</li>
+                                            <li>200 g Gouda,
+gerieben</li>
+                                            <li>150 g Schinkenwürfel,
+geräuchert</li>
+                                            <li>10 g Schnittlauch</li>
+                                    </ul>
+            </div>
+
+            <div class="steps">
+                <h2>Zubereitung</h2>
+                <ul class="check-list" itemprop="recipeInstructions">
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">270 g lauwarmes Wasser,
+14 g frische Hefe und 450 g Mehl in den Mixtopf wiegen, 1½ TL Salz und 1
+EL Öl dazugeben.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Im Modus Teig kneten 2
+Min. kneten. Den Teig in eine Schüssel geben und abgedeckt an einem
+warmen Ort 60 Min. gehen lassen. (Abweichung vom Original: dort die Hefe
+erst im Wasser auflösen und von Hand kneten. Hier kommt alles zusammen
+in den Mixtopf wie im Cookidoo-Rezept „Langos klassisch“.)</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Währenddessen für die
+Soße 300 g Schmand in eine Schüssel geben, die Knoblauchzehe schälen und
+fein hineinreiben. Mit Salz und Pfeffer abschmecken und kalt stellen.
+Den Schnittlauch mit der Küchenschere in feine Röllchen
+schneiden.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Nach der Gehzeit den
+Teig auf der bemehlten Arbeitsfläche zu einer Rolle formen, in 6 gleich
+große Stücke (je ca. 125 g) teilen und zu Kugeln formen.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Pro Korb der
+Heißluftfritteuse eine Kugel mit bemehlten Händen zu einem ovalen Fladen
+von ca. 15 × 20 cm auseinanderziehen, in der Mitte dünn, am Rand etwas
+dicker. In den Korb legen und dünn mit Öl bepinseln.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">In der
+Heißluftfritteuse bei 200 °C (Airfryer-Modus) ca. 8–12 Min. goldbraun
+backen, ab 8 Min. nach Sicht. Währenddessen die nächsten Fladen formen.
+Mit 2 Körben sind es 3 Runden. (Abweichung vom Original: dort 12 Min. im
+Text und 15 Min. im Ton, im Video läuft der Timer aber 8 Min.)</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Die fertigen Lángos
+herausnehmen, mit der Knoblauchsoße bestreichen und nach Belieben mit
+Gouda, Schinkenwürfeln und Schnittlauch bestreuen. Sofort servieren und
+die nächste Runde backen.</label>
+                        </li>
+                                    </ul>
+            </div>
+        </div>
+
+        <div data-bring-import style="display:none">
+            <a href="https://www.getbring.com">Bring! Einkaufsliste App für iPhone und Android</a>
+        </div>
+
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const items = document.querySelectorAll('.check-list li');
+        
+            items.forEach((li, index) => {
+                const checkbox = li.querySelector('input[type="checkbox"]');
+                const label = li.querySelector('label');
+        
+                const uniqueId = "step-"+(index + 1); // creates step-1, step-2, etc.
+
+                checkbox.id = uniqueId;
+                label.htmlFor = uniqueId;
+            });
+        });
+        </script>
+
+</body>
+</html>

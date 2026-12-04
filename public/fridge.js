@@ -234,20 +234,38 @@
   // Die Kategorie-Knöpfe filtern („Alle“ ist Standard).
   // Eigene Bereiche (Backen, Kids) erscheinen nur über ihren Knopf, nicht unter „Alle“, und stehen hinten.
   const SEPARATE_CATS = ['Backen', 'Kids'];
-  const isSeparate = (c) => SEPARATE_CATS.includes(c);
+  // „Neu!“ (Wunsch des Nutzers, 2026-12-04): Rezepte, die Richard zum Ausprobieren reinwirft (Insta-Links u. Ä.), übernimmt
+  // der Skill rezept-import mit neu: "<JJJJ-MM-TT>" im Frontmatter. Die Datei liegt gleich in ihrer richtigen Kategorie, damit
+  // IDs für Cookidoo, Picnic und Kochbuch stabil bleiben. Bis zum ersten Kochen (Kochbuch-Eintrag) stehen sie nur im Bereich
+  // „Neu!“ direkt hinter „Alle“, neueste zuerst. Danach rücken sie von selbst in ihre Kategorie und unter „Alle“.
+  // Ohne Kochbuch (GitHub Pages) bleiben sie unter „Neu!“.
+  const NEU = 'Neu!';
+  const isNeu = (r) => !!r.neu && !cookCount(r.id);
+  const homeCat = (r) => (isNeu(r) ? NEU : r.category);
+  const neuSig = () => recipes.filter(isNeu).map((r) => r.id).join('|');
+  const isSeparate = (c) => c === NEU || SEPARATE_CATS.includes(c);
+  const catRank = (c) => (c === NEU ? -1 : SEPARATE_CATS.includes(c) ? 1 : 0);
   let homeCats = [];
-  function renderHome() {
+  let homeList = []; // Rezepte in Kachel-Reihenfolge (Neu! zuerst), dieselbe Reihenfolge nutzt der Suchindex
+  let homeSig = '';
+  // keep: Neuaufbau, weil ein Neu!-Rezept gekocht wurde – gewählte Kategorie, Suche und Zeige-Schalter bleiben erhalten
+  function renderHome(keep) {
+    const prevCat = keep ? homeCats[+el.home.dataset.cat] : null;
     const cats = [];
-    for (const r of recipes) if (!cats.includes(r.category)) cats.push(r.category);
-    cats.sort((a, b) => isSeparate(a) - isSeparate(b)); // stabil: sonst bleibt die Reihenfolge aus recipes.json
+    for (const r of recipes) { const c = homeCat(r); if (!cats.includes(c)) cats.push(c); }
+    cats.sort((a, b) => catRank(a) - catRank(b)); // stabil: sonst bleibt die Reihenfolge aus recipes.json
     homeCats = cats;
+    homeSig = neuSig();
+    const neu = recipes.filter(isNeu).sort((a, b) => (a.neu < b.neu ? 1 : a.neu > b.neu ? -1 : 0));
+    homeList = neu.concat(recipes.filter((r) => !isNeu(r)));
     searchIndex = null;
-    const inAll = recipes.filter((r) => !isSeparate(r.category)).length;
-    el.chips.innerHTML = `<button class="fh-chip is-active" data-act="cat" data-cat="-1">Alle<span>${inAll}</span></button>` +
-      cats.map((c, i) => `<button class="fh-chip" data-act="cat" data-cat="${i}">${esc(c)}</button>`).join('');
-    el.home.dataset.cat = '-1';
-    el.home.removeAttribute('data-show-recent');
-    el.home.innerHTML = `<div class="fh-grid">${recipes.map((r) => card(r, cats.indexOf(r.category))).join('')}</div>
+    const inAll = recipes.filter((r) => !isSeparate(homeCat(r))).length;
+    const cur = prevCat && cats.includes(prevCat) ? cats.indexOf(prevCat) : -1;
+    el.chips.innerHTML = `<button class="fh-chip${cur === -1 ? ' is-active' : ''}" data-act="cat" data-cat="-1">Alle<span>${inAll}</span></button>` +
+      cats.map((c, i) => `<button class="fh-chip${c === NEU ? ' fh-chip-neu' : ''}${cur === i ? ' is-active' : ''}" data-act="cat" data-cat="${i}">${esc(c)}${c === NEU ? `<span>${neu.length}</span>` : ''}</button>`).join('');
+    el.home.dataset.cat = String(cur);
+    if (!keep) el.home.removeAttribute('data-show-recent');
+    el.home.innerHTML = `<div class="fh-grid">${homeList.map((r) => card(r, cats.indexOf(homeCat(r)))).join('')}</div>
       <button class="fh-recent-toggle" id="fh-recent-toggle" data-act="toggle-recent" hidden></button>
       <div class="fh-msg" id="fh-nohit" hidden></div>
       <button class="fh-version" data-act="reload">Stand ${esc(BUILD.t || '?')} · ${esc(BUILD.v)} · antippen zum Neuladen</button>`;
@@ -261,6 +279,7 @@
     let style = document.getElementById('fh-catcss');
     if (!style) { style = document.createElement('style'); style.id = 'fh-catcss'; document.head.appendChild(style); }
     style.textContent = css;
+    if (keep && el.home.dataset.q) runSearch(); // Treffer-Markierungen gehören zu den alten Kacheln
   }
 
   function filterCategory(i) {
@@ -314,6 +333,8 @@
   // Kacheln der letzten 14 Tage als is-recent markieren (CSS blendet sie außerhalb der Suche aus) und den Zeige-Schalter nachführen.
   function applyCooked() {
     if (!el.home) return;
+    // Ein Neu!-Rezept wurde gekocht (oder der Eintrag zurückgenommen): Es wechselt den Bereich, also Übersicht neu aufbauen
+    if (recipes.length && neuSig() !== homeSig) renderHome(true);
     let hidden = 0;
     for (const c of el.home.querySelectorAll('.fh-card')) {
       const recent = isRecent(c.dataset.id);
@@ -498,7 +519,7 @@
     if (!terms.length) { el.home.removeAttribute('data-q'); searchInfo(); return; }
     if (!searchIndex) {
       // Zwischenüberschriften („Für die Soße:“) und Artikel („in einem Stück“) gehören nicht dazu
-      searchIndex = recipes.map((r) => fold([r.name, r.title, ...(r.ingredients || []).filter((x) => !/:\s*$/.test(x))].join('\n'))
+      searchIndex = homeList.map((r) => fold([r.name, r.title, ...(r.ingredients || []).filter((x) => !/:\s*$/.test(x))].join('\n'))
         .replace(/\bein(?:e[mnrs]?)?\b/g, ' '));
     }
     const tests = terms.map((t) => {
@@ -754,7 +775,7 @@
           <button class="fh-round fh-hero-back" data-act="close-recipe" aria-label="Zurück">${icon('back')}</button>
           ${EMBED_SHOP && !rec.katalog ? `<button class="fh-round fh-hero-fb" data-act="fb-open" aria-label="Feedback zum Rezept geben">${icon('pen')}</button>` : ''}</div>
         <div class="fh-rec-head">
-          <div class="fh-kicker">${esc(rec.category)}</div>
+          <div class="fh-kicker">${isNeu(rec) ? `<b class="fh-kicker-neu">${NEU}</b> · ` : ''}${esc(rec.category)}</div>
           <h1>${esc(rec.title)}</h1>
           <div class="fh-pills">${recipePills(rec)}</div>
           ${tagsBlock(rec)}

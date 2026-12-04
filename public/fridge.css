@@ -91,6 +91,9 @@ html.fridge.fh-nofs [data-act="fs"] { display: none; } /* iPhone: keine Fullscre
 }
 .fh-chip span { margin-left: 8px; opacity: .6; }
 .fh-chip.is-active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* „Neu!“: frisch übernommene, noch nie gekochte Rezepte – fällt auch unausgewählt auf */
+.fh-chip-neu:not(.is-active) { border-color: var(--accent); color: var(--accent); }
+.fh-kicker-neu { display: inline-block; padding: 1px 9px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); }
 
 /* ---------- Startseite ---------- */
 #fh-resume { padding: 0 16px; }
