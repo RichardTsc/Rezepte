@@ -729,7 +729,10 @@
       else { recipeScroll = { id: null, top: 0 }; renderResume(); }
     }
     if (view === 'shop' && r.view !== 'shop') shopLeftAt = Date.now();
-    if (view === 'plan' && r.view !== 'plan') { cancelMove(); clearDone(); renderPvBar(); } // Umplanen endet mit dem Tabwechsel
+    if (view === 'plan' && r.view !== 'plan') { // Umplanen endet mit dem Tabwechsel
+      cancelMove(); clearDone(); renderPvBar();
+      if (r.view !== 'recipe') pvPast = null; // ein aus der Liste geöffnetes Rezept führt zurück zur offenen Liste
+    }
     view = r.view;
     root.setAttribute('data-fh-view', view);
     $('#fh-tab-rezepte').classList.toggle('is-active', view !== 'shop' && view !== 'plan');
@@ -962,6 +965,7 @@
   let planError = '';
   let planSig = '';
   let planDay = ''; // Datum der letzten Darstellung, um Mitternacht wird neu aufgebaut
+  let pvPast = null; // aufgeklappter vergangener Tag im Blatt (ISO-Datum)
 
   function weekStart() { // Montag dieser Woche, 12 Uhr (Sommerzeit-Wechsel verschieben so nie das Datum)
     const d = new Date(); d.setHours(12, 0, 0, 0);
@@ -1068,16 +1072,32 @@
     const kw = `KW ${isoWeek(first)}–${isoWeek(last)}`;
     return `<section class="fh-cal">
       ${secHead('', month, plan ? `${kw} · ${total ? countText(total) : 'alles frei'}` : kw)}
-      <div class="fh-cal-grid">${wds}${days.map(calCell).join('')}</div></section>`;
+      <div class="fh-cal-grid">${wds}${days.map(calCell).join('')}</div>${pastHtml(days)}</section>`;
   }
+  // Vergangene Tage mit Gerichten sind antippbar (Wunsch des Nutzers): Nicht Geschafftes soll man auch hier auf einen neuen
+  // Tag legen können, nicht nur am Thermomix. Leere vergangene Tage bleiben gesperrt.
   function calCell(day) {
     const n = day.items.length;
-    const cls = 'fh-cal-day' + (day.past ? ' is-past' : '') + (day.today ? ' is-today' : '') + (n ? ' has-plan' : '');
+    const cls = 'fh-cal-day' + (day.past ? ' is-past' : '') + (day.today ? ' is-today' : '') + (n ? ' has-plan' : '') +
+      (day.past && day.iso === pvPast ? ' is-open' : '');
     const stack = (n > 3 ? day.items.slice(0, 2) : day.items).map((it) => (it.img ? pvImg(it.img) : '<i></i>')).join('') +
       (n > 3 ? `<i class="fh-cal-more">+${n - 2}</i>` : '');
     const mon = day.d.getDate() === 1 ? `<span class="fh-cal-mon">${MONTHS_SHORT[day.d.getMonth()]}</span>` : '';
-    return `<button class="${cls}" data-act="pv-day" data-date="${day.iso}"${day.past ? ' disabled' : ''}
-      aria-label="${esc(dayName(day))}: ${n ? countText(n) : 'nichts geplant'}">${mon}<span class="fh-cal-num">${day.d.getDate()}</span><span class="fh-cal-stack">${stack}</span></button>`;
+    return `<button class="${cls}" data-act="pv-day" data-date="${day.iso}"${day.past && !n ? ' disabled' : ''}
+      aria-label="${esc(dayName(day))}: ${day.past ? 'vorbei, ' : ''}${n ? countText(n) : 'nichts geplant'}">${mon}<span class="fh-cal-num">${day.d.getDate()}</span><span class="fh-cal-stack">${stack}</span></button>`;
+  }
+  // Aufgeklappter vergangener Tag: unter dem Blatt seine Gerichte als Zeilen mit Verschieben-Knopf. Das Blatt mit den Zieltagen
+  // steht so direkt darüber. Ist der Tag leer (alles verschoben), verschwindet die Liste. Ein „Rückgängig“ holt sie zurück.
+  // „gekocht“ steht dabei, wenn das Kochbuch das Rezept an diesem Tag oder später als gekocht kennt.
+  function pastHtml(days) {
+    const day = pvPast && days.find((d) => d.past && d.iso === pvPast);
+    if (!day || !day.items.length) return '';
+    const done = (it) => { const e = it.rec && cooked[it.rec.id]; return !!(e && e.zuletzt >= day.iso); };
+    return `<div class="fh-cal-past" id="fh-pv-past">
+      <div class="fh-cal-past-head"><div><div class="fh-kicker">Vorbei</div><h3>${esc(dayName(day))}</h3>
+        <p>Nicht geschafft? ${icon('move')} antippen und einen neuen Tag wählen.</p></div>
+        <button class="fh-round" data-act="pv-past-close" aria-label="Zuklappen">${icon('x')}</button></div>
+      <div class="fh-ag-cards">${day.items.map((it) => rowCard(it, day.iso, done(it))).join('')}</div></div>`;
   }
 
   // Zeitleiste nach dem Bühnen-Tag: geplante Tage mit Karten, freie Tage am Stück als eine gestrichelte Zeile.
@@ -1102,9 +1122,9 @@
       <div class="fh-ag-body"><div class="fh-ag-label">${d.tomorrow ? 'Morgen · ' : ''}${WD_LONG[d.d.getDay()]}${n > 1 ? `<span> · ${countText(n)}</span>` : ''}</div>
         <div class="fh-ag-cards">${d.items.map((it) => rowCard(it, d.iso)).join('')}</div></div></div>`;
   }
-  const rowCard = (it, iso) => itemTag(it, iso, 'fh-rcard', `<span class="fh-rcard-img">${pvPh()}${pvImg(it.img)}</span>
+  const rowCard = (it, iso, done) => itemTag(it, iso, 'fh-rcard', `<span class="fh-rcard-img">${pvPh()}${pvImg(it.img)}</span>
     <span class="fh-rcard-body"><span class="fh-rcard-title">${esc(it.title)}</span>
-      <span class="fh-rcard-meta">${it.time ? `${icon('clock')}${esc(it.time)}<b>·</b>` : ''}${esc(it.meta)}</span></span>`);
+      <span class="fh-rcard-meta">${done ? `<span class="fh-rcard-done">${icon('check')}gekocht</span><b>·</b>` : ''}${it.time ? `${icon('clock')}${esc(it.time)}<b>·</b>` : ''}${esc(it.meta)}</span></span>`);
   function freeRow(run) {
     const a = run[0], b = run[run.length - 1];
     const text = run.length === 1 ? `${WD_LONG[a.d.getDay()]} · frei`
@@ -1115,7 +1135,7 @@
 
   function renderPlan() {
     planDay = isoDate(new Date());
-    const sig = JSON.stringify([planDay, plan && plan.tage, plan && plan.rezepte, !plan && (planLoading || planError)]);
+    const sig = JSON.stringify([planDay, plan && plan.tage, plan && plan.rezepte, !plan && (planLoading || planError), pvPast]);
     if (sig !== planSig) {
       planSig = sig;
       const days = planDays();
@@ -1226,11 +1246,17 @@
     clearDone();
     pvMove = { id, from, title: planItem(id).title, busy: false, to: null };
     applyMoveUi();
-    // Das Blatt muss sichtbar sein (am Handy liegt es unter der Bühne, aus der Zeitleiste heraus darüber)
-    const cal = el.pvBody.querySelector('.fh-cal');
-    if (cal) {
-      const r = cal.getBoundingClientRect(), box = el.pv.getBoundingClientRect();
-      if (r.top < box.top + 90 || r.bottom > box.bottom - 110) cal.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // Das Raster muss sichtbar sein (am Handy liegt es unter der Bühne, aus der Zeitleiste heraus darüber). Nur das Raster
+    // prüfen, nicht das ganze Blatt: Darunter kann die Liste eines vergangenen Tages hängen, aus der aufgenommen wurde.
+    const grid = el.pvBody.querySelector('.fh-cal-grid');
+    if (grid) {
+      const r = grid.getBoundingClientRect(), box = el.pv.getBoundingClientRect();
+      const card = el.pvBody.querySelector('#fh-pv-past .is-picked');
+      if (r.top < box.top + 90 || r.bottom > box.bottom - 110) grid.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      else if (card) { // aus der Liste eines vergangenen Tages: Karte über die Leiste holen, solange das Raster im Bild bleibt
+        const dy = Math.min(card.getBoundingClientRect().bottom - (box.bottom - 110), r.top - (box.top + 90));
+        if (dy > 0) el.pv.scrollBy({ top: dy, behavior: 'smooth' });
+      }
     }
   }
   function cancelMove() {
@@ -1308,12 +1334,20 @@
     doMove(d.from, true);
   }
   function tapPlanDay(btn) {
-    const iso = btn.dataset.date;
-    if (!pvMove) { pvJump(iso); return; }
+    const iso = btn.dataset.date, past = iso < isoDate(new Date());
+    if (!pvMove) { if (past) togglePast(iso); else pvJump(iso); return; }
     if (pvMove.busy) return;
     if (canDrop(iso)) doMove(iso);
-    else toast(iso === pvMove.from ? 'Das ist der bisherige Tag' : 'Steht an diesem Tag schon im Plan');
+    else toast(iso === pvMove.from ? 'Das ist der bisherige Tag' : past ? 'Bitte einen Tag ab heute wählen' : 'Steht an diesem Tag schon im Plan');
   }
+  // Vergangenen Tag auf- bzw. zuklappen. Die Liste soll ganz zu sehen sein, also bei Bedarf ein Stück nachscrollen.
+  function togglePast(iso) {
+    pvPast = pvPast === iso ? null : iso;
+    renderPlan();
+    const p = pvPast && document.getElementById('fh-pv-past');
+    if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function closePast() { if (pvPast) { pvPast = null; renderPlan(); } }
 
   // Fremde Bilder (Cookidoo-Katalog) können fehlen: dann bleibt der Platzhalter darunter sichtbar
   el.pv.addEventListener('error', (e) => { if (e.target && e.target.tagName === 'IMG') e.target.remove(); }, true);
@@ -1828,6 +1862,11 @@
         break;
       case 'pv-refresh': loadPlan(true); break;
       case 'pv-day': tapPlanDay(t); break;
+      case 'pv-past-close': // ein aus dieser Liste aufgenommenes Gericht wird dabei abgelegt
+        if (pvMove && pvMove.busy) break;
+        if (pvMove && pvMove.from === pvPast) cancelMove();
+        closePast();
+        break;
       case 'pv-move': startMove(t.dataset.id, t.dataset.day); break;
       case 'pv-move-cancel': cancelMove(); break;
       case 'pv-remove': doRemove(); break;
@@ -1894,6 +1933,7 @@
       const d = $('#fh-drawer'), p = $('#fh-plan');
       if ($('#fh-fb')) closeFeedback();
       else if (view === 'plan' && pvMove) cancelMove();
+      else if (view === 'plan' && pvPast) closePast();
       else if (d && !d.hidden) closeDrawer();
       else if (p && !p.hidden) closePlan();
       else if (view === 'cook') goBack('#/r/' + cookRecipeId);
