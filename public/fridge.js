@@ -731,7 +731,7 @@
     if (view === 'shop' && r.view !== 'shop') shopLeftAt = Date.now();
     if (view === 'plan' && r.view !== 'plan') { // Umplanen endet mit dem Tabwechsel
       cancelMove(); clearDone(); renderPvBar();
-      if (r.view !== 'recipe') pvPast = null; // ein aus der Liste geöffnetes Rezept führt zurück zur offenen Liste
+      if (r.view !== 'recipe') { pvPast = null; pvPrev = false; } // ein aus der Liste geöffnetes Rezept führt zurück zur offenen Liste
     }
     view = r.view;
     root.setAttribute('data-fh-view', view);
@@ -954,7 +954,11 @@
   // Aufbau: Bühne mit großen Fotos für heute (oder den nächsten geplanten Tag), darunter das Zwei-Wochen-Blatt und die
   // Zeitleiste der folgenden Tage. Freie Tage am Stück fasst die Zeitleiste zu einer Zeile zusammen.
   // Der letzte Stand liegt in localStorage (fridge.plan), damit der Tab nach dem Aufwachen sofort etwas zeigt.
+  // Letzte Woche (Wunsch des Nutzers, 2026-12-18): zweiter Aufruf geplant?von=<Montag davor>&tage=7, die Tage landen mit in
+  // plan.tage (vwVon/vwT = Stand der Vorwoche). Die Brücke fragt dafür Cookidoo, deshalb nur neu laden, wenn die Zeile offen
+  // ist oder der Stand älter als 30 min ist. Sonst wird der letzte Stand übernommen.
   const PV_DAYS = 14;
+  const PREV_TTL = 30 * 60 * 1000;
   const KATALOG_ID = /^r\d+$/;
   const WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   const WD_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -966,6 +970,7 @@
   let planSig = '';
   let planDay = ''; // Datum der letzten Darstellung, um Mitternacht wird neu aufgebaut
   let pvPast = null; // aufgeklappter vergangener Tag im Blatt (ISO-Datum)
+  let pvPrev = false; // Zeile „Letzte Woche“ über dem Blatt eingeblendet
 
   function weekStart() { // Montag dieser Woche, 12 Uhr (Sommerzeit-Wechsel verschieben so nie das Datum)
     const d = new Date(); d.setHours(12, 0, 0, 0);
@@ -982,15 +987,34 @@
   const dayName = (x) => `${WD_LONG[x.d.getDay()]}, ${x.d.getDate()}. ${MONTHS[x.d.getMonth()]}`;
   const countText = (n) => (n === 1 ? '1 Rezept' : `${n} Rezepte`);
 
+  const prevMonday = () => { const d = weekStart(); d.setDate(d.getDate() - 7); return isoDate(d); };
+  const hasPrev = () => !!(plan && plan.vwVon === prevMonday()); // Stand der Vorwoche vorhanden
   function loadPlan(force) {
     if (!EMBED_SHOP || planLoading) return;
-    const von = isoDate(weekStart());
+    const von = isoDate(weekStart()), vorher = prevMonday();
     if (!force && plan && plan.von === von && !plan.stale && Date.now() - plan.t < 60000) return;
+    const prevDue = pvPrev || !hasPrev() || Date.now() - plan.vwT > PREV_TTL;
     planLoading = true;
     renderPlanStatus();
-    ckFetch(`geplant?von=${von}&tage=${PV_DAYS}`)
-      .then((data) => {
-        plan = { von, tage: (data && data.tage) || {}, rezepte: (data && data.rezepte) || {}, t: Date.now() };
+    Promise.all([
+      ckFetch(`geplant?von=${von}&tage=${PV_DAYS}`),
+      prevDue ? ckFetch(`geplant?von=${vorher}&tage=7`).catch(() => null) : null, // ohne Vorwoche geht der Plan trotzdem
+    ])
+      .then(([data, prev]) => {
+        const next = { von, tage: (data && data.tage) || {}, rezepte: (data && data.rezepte) || {}, t: Date.now() };
+        // Vorwoche: frisch geladen oder aus dem bisherigen Stand (samt eigener Verschiebungen) übernommen
+        const src = prev && prev.tage ? { tage: prev.tage, rezepte: prev.rezepte || {}, t: next.t }
+          : hasPrev() ? { tage: plan.tage, rezepte: plan.rezepte || {}, t: plan.vwT } : null;
+        if (src) {
+          for (const iso of Object.keys(src.tage)) {
+            if (iso < vorher || iso >= von) continue;
+            next.tage[iso] = src.tage[iso];
+            for (const id of src.tage[iso]) if (src.rezepte[id] && !next.rezepte[id]) next.rezepte[id] = src.rezepte[id];
+          }
+          next.vwVon = vorher;
+          next.vwT = src.t;
+        }
+        plan = next;
         planError = '';
         store.set('plan', plan);
       }, (err) => { planError = err instanceof TypeError ? 'NAS nicht erreichbar' : err.message; })
@@ -1015,12 +1039,12 @@
     return { id, rec: null, title: s.titel || (KATALOG_ID.test(id) ? 'Rezept aus Cookidoo' : 'Eigenes Cookidoo-Rezept'),
       time: s.minuten ? minutes(s.minuten) : '', meta: 'Cookidoo', img: s.bild || '', big: s.bildGross || s.bild || '' };
   }
-  function planDays() {
+  function planDays(offset = 0, count = PV_DAYS) { // ab Montag dieser Woche + offset Tage (Vorwoche: -7, 7)
     const start = weekStart(), today = isoDate(new Date());
     const tm = new Date(); tm.setHours(12, 0, 0, 0); tm.setDate(tm.getDate() + 1);
     const tomorrow = isoDate(tm);
     const out = [];
-    for (let i = 0; i < PV_DAYS; i++) {
+    for (let i = offset; i < offset + count; i++) {
       const d = new Date(start); d.setDate(start.getDate() + i);
       const iso = isoDate(d);
       const ids = (plan && plan.tage && plan.tage[iso]) || [];
@@ -1063,16 +1087,28 @@
       <div class="fh-bento fh-n${Math.min(n, 5)}">${cards}</div></section>`;
   }
 
-  // Zwei-Wochen-Blatt (Mo–So): je Tag die Zahl und ein Stapel runder Vorschaubilder (ab 4 Rezepten „+n“)
-  function calHtml(days) {
-    const first = days[0].d, last = days[days.length - 1].d;
-    const month = first.getMonth() === last.getMonth() ? MONTHS[first.getMonth()] : `${MONTHS[first.getMonth()]} / ${MONTHS[last.getMonth()]}`;
+  // Zwei-Wochen-Blatt (Mo–So): je Tag die Zahl und ein Stapel runder Vorschaubilder (ab 4 Rezepten „+n“).
+  // Ist die Vorwoche geladen (prev), sitzt oben rechts der Knopf „Letzte Woche“ (mit Zahl ihrer Rezepte). Er blendet sie als
+  // eigene Zeile über dem Blatt ein. Ihre Tage verhalten sich wie vergangene Tage dieser Woche (antippen → Liste → ⇄).
+  // Der Knopf ragt nach oben und unten aus der Kopfzeile, damit sie nicht höher wird: Am Kühlschrank passt der heutige Stand
+  // sonst nicht mehr ohne Scrollen auf den Bildschirm.
+  function calHtml(days, prev) {
+    const shown = pvPrev && prev ? prev.concat(days) : days;
+    const first = shown[0].d, last = shown[shown.length - 1].d;
+    const span = first.getMonth() !== last.getMonth();
+    const month = span ? `${MONTHS[first.getMonth()]} / ${MONTHS[last.getMonth()]}` : MONTHS[first.getMonth()];
     const total = days.reduce((s, d) => s + (d.past ? 0 : d.items.length), 0);
     const wds = WD_SHORT.slice(1).concat(WD_SHORT[0]).map((w, i) => `<span class="fh-cal-wd${i >= 5 ? ' is-we' : ''}">${w}</span>`).join('');
     const kw = `KW ${isoWeek(first)}–${isoWeek(last)}`;
+    // Mit Knopf entfällt „KW …“, wo es eng wird (Handy; am Kühlschrank bei zwei Monaten), damit der Kopf einzeilig bleibt
+    const aside = plan ? `<span class="fh-cal-kw">${kw} · </span>${total ? countText(total) : 'alles frei'}` : kw;
+    const prevN = prev ? prev.reduce((s, d) => s + d.items.length, 0) : 0;
+    const prevBtn = prev ? `<button class="fh-cal-prev" data-act="pv-prev" aria-pressed="${pvPrev}"
+      aria-label="Letzte Woche ${pvPrev ? 'ausblenden' : `zeigen, ${prevN ? countText(prevN) : 'nichts geplant'}`}">${icon(pvPrev ? 'x' : 'back')}Letzte Woche${prevN ? `<b>${prevN}</b>` : ''}</button>` : '';
+    const rows = (pvPrev && prev ? prev.map(calCell).join('') + '<i class="fh-cal-sep"></i>' : '') + days.map(calCell).join('');
     return `<section class="fh-cal">
-      ${secHead('', month, plan ? `${kw} · ${total ? countText(total) : 'alles frei'}` : kw)}
-      <div class="fh-cal-grid">${wds}${days.map(calCell).join('')}</div>${pastHtml(days)}</section>`;
+      <div class="fh-sec-head"><div><h2>${esc(month)}</h2></div><div class="fh-cal-head-r${prev ? ' has-prev' : ''}${span ? ' is-span' : ''}"><span class="fh-sec-aside">${aside}</span>${prevBtn}</div></div>
+      <div class="fh-cal-grid">${wds}${rows}</div>${pastHtml(shown)}</section>`;
   }
   // Vergangene Tage mit Gerichten sind antippbar (Wunsch des Nutzers): Nicht Geschafftes soll man auch hier auf einen neuen
   // Tag legen können, nicht nur am Thermomix. Leere vergangene Tage bleiben gesperrt.
@@ -1135,10 +1171,11 @@
 
   function renderPlan() {
     planDay = isoDate(new Date());
-    const sig = JSON.stringify([planDay, plan && plan.tage, plan && plan.rezepte, !plan && (planLoading || planError), pvPast]);
+    const sig = JSON.stringify([planDay, plan && plan.tage, plan && plan.rezepte, !plan && (planLoading || planError), pvPast, pvPrev, hasPrev()]);
     if (sig !== planSig) {
       planSig = sig;
       const days = planDays();
+      const prev = hasPrev() ? planDays(-7, 7) : null;
       const stage = plan ? days.find((d) => !d.past && d.items.length) || null : undefined;
       const today = days.find((d) => d.today);
       let body;
@@ -1150,7 +1187,7 @@
       } else {
         body = `<section class="fh-stage">${secHead('Heute', dayName(today))}<div class="fh-bento fh-n1"><span class="fh-hcard fh-skel"></span></div></section>`;
       }
-      el.pvBody.innerHTML = `<button class="fh-pv-status" id="fh-pv-status" data-act="pv-refresh"></button>${body}${calHtml(days)}${stage ? agendaHtml(days, stage.iso) : ''}`;
+      el.pvBody.innerHTML = `<button class="fh-pv-status" id="fh-pv-status" data-act="pv-refresh"></button>${body}${calHtml(days, prev)}${stage ? agendaHtml(days, stage.iso) : ''}`;
     }
     renderPlanStatus();
     applyMoveUi(); // aufgenommenes Gericht und Zieltage auch nach dem Neuaufbau markieren
@@ -1348,6 +1385,19 @@
     if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   function closePast() { if (pvPast) { pvPast = null; renderPlan(); } }
+  // „Letzte Woche“ ein- bzw. ausblenden. Beim Ausblenden enden Liste und Aufnahme, die an einem Tag der Vorwoche hängen.
+  // Beim Einblenden wird die Vorwoche frisch geladen, wenn ihr Stand älter als eine Minute ist.
+  function togglePrev() {
+    if (pvMove && pvMove.busy) return;
+    pvPrev = !pvPrev;
+    if (!pvPrev) {
+      const von = isoDate(weekStart());
+      if (pvMove && pvMove.from < von) cancelMove();
+      if (pvPast && pvPast < von) pvPast = null;
+    }
+    renderPlan();
+    if (pvPrev && !(hasPrev() && Date.now() - plan.vwT < 60000)) loadPlan(true);
+  }
 
   // Fremde Bilder (Cookidoo-Katalog) können fehlen: dann bleibt der Platzhalter darunter sichtbar
   el.pv.addEventListener('error', (e) => { if (e.target && e.target.tagName === 'IMG') e.target.remove(); }, true);
@@ -1862,6 +1912,7 @@
         break;
       case 'pv-refresh': loadPlan(true); break;
       case 'pv-day': tapPlanDay(t); break;
+      case 'pv-prev': togglePrev(); break;
       case 'pv-past-close': // ein aus dieser Liste aufgenommenes Gericht wird dabei abgelegt
         if (pvMove && pvMove.busy) break;
         if (pvMove && pvMove.from === pvPast) cancelMove();
@@ -1934,6 +1985,7 @@
       if ($('#fh-fb')) closeFeedback();
       else if (view === 'plan' && pvMove) cancelMove();
       else if (view === 'plan' && pvPast) closePast();
+      else if (view === 'plan' && pvPrev) togglePrev();
       else if (d && !d.hidden) closeDrawer();
       else if (p && !p.hidden) closePlan();
       else if (view === 'cook') goBack('#/r/' + cookRecipeId);

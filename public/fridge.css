@@ -247,6 +247,25 @@ html.fridge[data-fh-view="cook"] .fh-dock { display: none; }
   display: inline-flex; align-items: center; justify-content: center; background: var(--text); color: var(--bg);
   font-size: 13px; font-style: normal; font-weight: 800;
 }
+/* „Letzte Woche“: Knopf rechts im Kopf des Blatts. Die negativen Ränder halten die Kopfzeile so hoch wie ohne Knopf. */
+.fh-cal .fh-sec-head { flex-wrap: wrap; row-gap: 10px; } /* nur bei langem Monat („November / Dezember“) zweizeilig */
+.fh-cal-head-r { display: flex; align-items: center; gap: 14px; min-width: 0; margin-left: auto; }
+.fh-cal-head-r .fh-sec-aside { padding-bottom: 0; }
+.fh-cal-head-r.has-prev.is-span .fh-cal-kw { display: none; } /* „November / Dezember“ + Knopf: sonst zweizeilig */
+.fh-cal-prev {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 46px; margin: -8px 0; padding: 0 16px 0 10px;
+  box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface-2);
+  color: var(--text); font-size: 17px; font-weight: 700; white-space: nowrap; transition: transform .12s ease;
+}
+.fh-cal-prev .fh-ic { width: 22px; height: 22px; }
+.fh-cal-prev b {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; margin-left: 2px; padding: 0 7px;
+  box-sizing: border-box; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 800;
+}
+.fh-cal-prev[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.fh-cal-prev[aria-pressed="true"] b { background: var(--on-accent); color: var(--accent); }
+.fh-cal-prev:active { transform: scale(.95); }
+.fh-cal-sep { grid-column: 1 / -1; height: 1px; margin: 4px 6px; background: var(--line); }
 /* Vergangene Tage mit Gerichten sind antippbar (etwas heller), der aufgeklappte Tag ist weiß umrandet. Darunter seine Liste. */
 .fh-cal-day.is-past.has-plan { opacity: .6; }
 .fh-cal-day.is-past.is-open { opacity: 1; border-color: var(--text); }
@@ -674,6 +693,12 @@ html.fridge.fh-drawer-open .fh-timers { display: none; }
   .fh-cal-stack { height: 20px; }
   .fh-cal-stack > img, .fh-cal-stack > i { width: 20px; height: 20px; margin-left: -8px; border-width: 1.5px; }
   .fh-cal-stack > .fh-cal-more { font-size: 9px; }
+  .fh-cal-head-r { gap: 8px; }
+  .fh-cal-head-r.has-prev .fh-cal-kw { display: none; } /* Platz für „Letzte Woche“ */
+  .fh-cal-prev { height: 36px; margin: -6px 0; padding: 0 11px 0 6px; gap: 4px; font-size: 13.5px; }
+  .fh-cal-prev .fh-ic { width: 17px; height: 17px; }
+  .fh-cal-prev b { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11.5px; }
+  .fh-cal-sep { margin: 3px 4px; }
   .fh-cal-past { margin-top: 10px; padding-top: 10px; }
   .fh-cal-past-head { margin: 0 2px 10px; gap: 8px; }
   .fh-cal-past-head .fh-kicker { font-size: 12px; }
