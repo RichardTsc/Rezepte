@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Röstknoblauch-Dip mit Parmesan und Zitrone</title>
+    <link rel="stylesheet" href="../../styles_detail.css">
+    <script async src="//platform.getbring.com/widgets/import.js"></script>
+</head>
+<body>
+    <div class="recipe" itemscope itemtype="http://schema.org/Recipe">
+
+        <div class="recipe-header">
+            <a href="#" class="close" onclick="history.back(); return false;"></a>
+
+            <img src="../../images/Fast%20Basics/R%C3%B6stknoblauch-Parmesan-Dip.jpg" itemprop="image" alt="Röstknoblauch-Dip
+mit Parmesan und Zitrone"/>
+            <div>
+                <h1 itemprop="name">Röstknoblauch-Dip mit Parmesan und
+Zitrone</h1>
+                <p><span>Von </span><span itemprop="author">fritten.und.kaviar
+(Instagram)</span></p>
+                <p><span>Portionen: </span><span itemprop="recipeYield">4
+Portionen (ca. 320 g)</span></p>
+                <p><span>Zubereitungszeit: </span><span itemprop="prepTime">15
+Minuten (plus ca. 65 Min. Rösten und Abkühlen)</span></p>
+            </div>
+        </div>
+
+        <div class="ingredients-steps">
+            <div class="ingredients">
+                <h2>Zutaten</h2>
+                <ul itemprop="recipeIngredient">
+                                            <li>1 Knoblauch (ganze
+Knolle)</li>
+                                            <li>1 EL Olivenöl</li>
+                                            <li>30 g Parmesan (am
+Stück)</li>
+                                            <li>½ Bio-Zitrone (nur der
+Abrieb)</li>
+                                            <li>150 g Crème fraîche</li>
+                                            <li>100 g
+Doppelrahmfrischkäse</li>
+                                            <li>2 TL Kapernlake (aus dem
+Kapernglas)</li>
+                                            <li>Salz und Pfeffer</li>
+                                    </ul>
+            </div>
+
+            <div class="steps">
+                <h2>Zubereitung</h2>
+                <ul class="check-list" itemprop="recipeInstructions">
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Den Backofen auf 180 °C
+Ober-/Unterhitze vorheizen. Von der Knoblauchknolle oben eine dünne
+Scheibe abschneiden, sodass die Zehen offen liegen. Die Knolle auf ein
+Stück Alufolie setzen, mit 1 EL Olivenöl beträufeln und fest
+einwickeln.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Den Knoblauch im heißen
+Ofen 40–45 Min. rösten, bis die Zehen ganz weich sind. Aus dem Ofen
+nehmen, die Folie öffnen und ca. 15 Min. abkühlen lassen.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Während der Knoblauch
+abkühlt, 30 g Parmesan in groben Stücken in den Mixtopf wiegen.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Den Parmesan im Mixtopf
+10 Sek./Stufe 10 zerkleinern und mit dem Spatel nach unten schieben. Die
+Zitrone heiß abwaschen, abtrocknen und die Schale einer Hälfte fein
+abreiben.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Die weichen
+Knoblauchzehen aus der Schale in den Mixtopf drücken. 150 g Crème
+fraîche und 100 g Doppelrahmfrischkäse in den Mixtopf wiegen,
+Zitronenabrieb und 2 TL Kapernlake dazugeben.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Alles im Mixtopf 10
+Sek./Stufe 5 vermischen und mit dem Spatel nach unten schieben. Danach
+im Mixtopf 15 Sek./Stufe 4 cremig rühren. (Abweichung vom Original: dort
+mit fertig geriebenem Parmesan von Hand verrührt.)</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Mit Pfeffer und wenig
+Salz abschmecken, Parmesan und Kapernlake sind schon salzig. In eine
+Schüssel umfüllen und bis zum Servieren kalt stellen. Der Dip schmeckt
+noch besser, wenn er ein paar Stunden durchzieht. Dann vor dem Servieren
+noch einmal abschmecken.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Dazu passen frisches
+Brot, Fondue, Gegrilltes und Ofenkartoffeln.</label>
+                        </li>
+                                    </ul>
+            </div>
+        </div>
+
+        <div data-bring-import style="display:none">
+            <a href="https://www.getbring.com">Bring! Einkaufsliste App für iPhone und Android</a>
+        </div>
+
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const items = document.querySelectorAll('.check-list li');
+        
+            items.forEach((li, index) => {
+                const checkbox = li.querySelector('input[type="checkbox"]');
+                const label = li.querySelector('label');
+        
+                const uniqueId = "step-"+(index + 1); // creates step-1, step-2, etc.
+
+                checkbox.id = uniqueId;
+                label.htmlFor = uniqueId;
+            });
+        });
+        </script>
+
+</body>
+</html>

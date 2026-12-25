@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rauchige BBQ-Soße mit Ahornsirup</title>
+    <link rel="stylesheet" href="../../styles_detail.css">
+    <script async src="//platform.getbring.com/widgets/import.js"></script>
+</head>
+<body>
+    <div class="recipe" itemscope itemtype="http://schema.org/Recipe">
+
+        <div class="recipe-header">
+            <a href="#" class="close" onclick="history.back(); return false;"></a>
+
+            <img src="../../images/Fast%20Basics/Smoky%20Maple%20BBQ%20Sauce.jpg" itemprop="image" alt="Rauchige
+BBQ-Soße mit Ahornsirup"/>
+            <div>
+                <h1 itemprop="name">Rauchige BBQ-Soße mit
+Ahornsirup</h1>
+                <p><span>Von </span><span itemprop="author">fritten.und.kaviar
+(Instagram)</span></p>
+                <p><span>Portionen: </span><span itemprop="recipeYield">4
+Portionen (ca. 300 g)</span></p>
+                <p><span>Zubereitungszeit: </span><span itemprop="prepTime">20
+Minuten (plus ca. 30 Min. Abkühlen)</span></p>
+            </div>
+        </div>
+
+        <div class="ingredients-steps">
+            <div class="ingredients">
+                <h2>Zutaten</h2>
+                <ul itemprop="recipeIngredient">
+                                            <li>200 g
+Tomatenketchup</li>
+                                            <li>30 g Tomatenmark</li>
+                                            <li>40 g Ahornsirup</li>
+                                            <li>2 EL Apfelessig</li>
+                                            <li>1 EL Worcester
+Sauce</li>
+                                            <li>1 EL Sojasauce</li>
+                                            <li>1 TL geräuchertes
+Paprikapulver</li>
+                                            <li>1 TL Dijon-Senf</li>
+                                            <li>½ TL
+Knoblauchpulver</li>
+                                            <li>½ TL Zwiebelpulver</li>
+                                            <li>1 Prise Pfeffer,
+schwarz</li>
+                                    </ul>
+            </div>
+
+            <div class="steps">
+                <h2>Zubereitung</h2>
+                <ul class="check-list" itemprop="recipeInstructions">
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">200 g Tomatenketchup,
+30 g Tomatenmark und 40 g Ahornsirup in den Mixtopf wiegen. 2 EL
+Apfelessig, 1 EL Worcester Sauce, 1 EL Sojasauce, 1 TL geräuchertes
+Paprikapulver, 1 TL Dijon-Senf, ½ TL Knoblauchpulver, ½ TL Zwiebelpulver
+und den Pfeffer dazugeben.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Statt des Messbechers
+das Garkörbchen als Spritzschutz auf den Deckel stellen, damit der Dampf
+entweichen kann. Die Soße im Mixtopf 15 Min./100°C/Stufe 2 dicklich
+einkochen. (Abweichung vom Original: dort 10–15 Min. bei niedriger Hitze
+in einem kleinen Topf, gelegentlich umrühren.)</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Ist die Soße noch zu
+dünn, im Mixtopf weitere 3 Min./100°C/Stufe 2 einkochen. Beim Abkühlen
+dickt sie noch etwas nach.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Abschmecken, in ein
+sauberes Schraubglas füllen und abkühlen lassen. Die Soße schmeckt noch
+besser, wenn sie ein paar Stunden durchzieht. Dann vor dem Servieren
+noch einmal abschmecken. Dazu passen Gegrilltes, Fondue, Fleisch und
+Pommes.</label>
+                        </li>
+                                    </ul>
+            </div>
+        </div>
+
+        <div data-bring-import style="display:none">
+            <a href="https://www.getbring.com">Bring! Einkaufsliste App für iPhone und Android</a>
+        </div>
+
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const items = document.querySelectorAll('.check-list li');
+        
+            items.forEach((li, index) => {
+                const checkbox = li.querySelector('input[type="checkbox"]');
+                const label = li.querySelector('label');
+        
+                const uniqueId = "step-"+(index + 1); // creates step-1, step-2, etc.
+
+                checkbox.id = uniqueId;
+                label.htmlFor = uniqueId;
+            });
+        });
+        </script>
+
+</body>
+</html>

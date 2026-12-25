@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pilz-Miso-Aioli mit knusprig gebratenen Champignons</title>
+    <link rel="stylesheet" href="../../styles_detail.css">
+    <script async src="//platform.getbring.com/widgets/import.js"></script>
+</head>
+<body>
+    <div class="recipe" itemscope itemtype="http://schema.org/Recipe">
+
+        <div class="recipe-header">
+            <a href="#" class="close" onclick="history.back(); return false;"></a>
+
+            <img src="../../images/Fast%20Basics/Pilz-Miso-Aioli.jpg" itemprop="image" alt="Pilz-Miso-Aioli
+mit knusprig gebratenen Champignons"/>
+            <div>
+                <h1 itemprop="name">Pilz-Miso-Aioli mit knusprig
+gebratenen Champignons</h1>
+                <p><span>Von </span><span itemprop="author">fritten.und.kaviar
+(Instagram)</span></p>
+                <p><span>Portionen: </span><span itemprop="recipeYield">4
+Portionen (ca. 220 g)</span></p>
+                <p><span>Zubereitungszeit: </span><span itemprop="prepTime">20
+Minuten (plus ca. 10 Min. Abkühlen)</span></p>
+            </div>
+        </div>
+
+        <div class="ingredients-steps">
+            <div class="ingredients">
+                <h2>Zutaten</h2>
+                <ul itemprop="recipeIngredient">
+                                            <li>100 g braune Champignons
+(alternativ Shiitake)</li>
+                                            <li>1 EL Öl, neutral</li>
+                                            <li>½ Knoblauchzehe</li>
+                                            <li>150 g Mayonnaise</li>
+                                            <li>2 TL Miso-Paste,
+hell</li>
+                                            <li>2 TL Zitronensaft</li>
+                                            <li>1 Prise Pfeffer,
+schwarz</li>
+                                            <li>½ TL Trüffelöl
+(optional, alternativ schwarzer Trüffel)</li>
+                                    </ul>
+            </div>
+
+            <div class="steps">
+                <h2>Zubereitung</h2>
+                <ul class="check-list" itemprop="recipeInstructions">
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">100 g braune
+Champignons trocken abreiben, die Stielenden abschneiden und die Pilze
+mit dem Messer sehr fein würfeln.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">1 EL Öl in einer großen
+Pfanne auf dem Herd stark erhitzen. Die Pilze flach darin verteilen und
+8–10 Min. kräftig braten, bis die Flüssigkeit verdampft ist und sie
+leicht knusprig sind. Auf einem Teller ca. 10 Min. abkühlen
+lassen.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Während die Pilze
+abkühlen, die halbe Knoblauchzehe schälen und fein in eine Schüssel
+reiben. 150 g Mayonnaise, 2 TL Miso-Paste, 2 TL Zitronensaft und den
+Pfeffer dazugeben und von Hand glatt rühren.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Die abgekühlten Pilze
+unterheben. Nach Belieben tropfenweise mit bis zu ½ TL Trüffelöl oder
+mit etwas gehobeltem schwarzem Trüffel verfeinern und abschmecken. Salz
+ist meist nicht nötig, die Miso-Paste ist salzig genug.</label>
+                        </li>
+                                            <li>
+                            <input type="checkbox">
+                            <label for="step---">Bis zum Servieren kalt
+stellen. Die Aioli schmeckt noch besser, wenn sie ein paar Stunden
+durchzieht. Dann noch einmal abschmecken. Dazu passen frisches Brot,
+Fondue und gegrilltes Fleisch.</label>
+                        </li>
+                                    </ul>
+            </div>
+        </div>
+
+        <div data-bring-import style="display:none">
+            <a href="https://www.getbring.com">Bring! Einkaufsliste App für iPhone und Android</a>
+        </div>
+
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const items = document.querySelectorAll('.check-list li');
+        
+            items.forEach((li, index) => {
+                const checkbox = li.querySelector('input[type="checkbox"]');
+                const label = li.querySelector('label');
+        
+                const uniqueId = "step-"+(index + 1); // creates step-1, step-2, etc.
+
+                checkbox.id = uniqueId;
+                label.htmlFor = uniqueId;
+            });
+        });
+        </script>
+
+</body>
+</html>
