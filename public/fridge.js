@@ -40,10 +40,18 @@
   let piHaelt = false;   // der Pi hält den Bildschirm wach, das Wachhalte-Video ist dann unnötig
   let piGemeldet = '', piZeit = 0, piTaste = '';
   let vollbildEnde = '';  // Diagnose: wann das Vollbild zuletzt endete und ob die App dabei zu sehen war
+  // Solange ein Textfeld aktiv ist (auch im Einkauf), darf der Pi nichts drücken: Bei jeder echten Taste blendet der
+  // Kühlschrank seine Bildschirmtastatur aus („Hardware-Tastatur erkannt“). Wach hält dann das Video.
+  function tippt() {
+    let a = document.activeElement;
+    try { if (a && a === shopFrame) a = a.contentDocument.activeElement; } catch { /* Seite gerade nicht erreichbar */ }
+    return !!a && (a.tagName === 'TEXTAREA' || a.isContentEditable || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|reset|submit)$/.test(a.type)));
+  }
+  const piWach = () => piHaelt && !tippt();
   function meldePi(sofort) {
     if (!PI) return;
     const sichtbar = !document.hidden;
-    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement(), taste: piTaste, seite: SEITE, ende: vollbildEnde };
+    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement(), tippt: sichtbar && tippt(), taste: piTaste, seite: SEITE, ende: vollbildEnde };
     const neu = JSON.stringify(was);
     if (!sofort && neu === piGemeldet && (!sichtbar || Date.now() - piZeit < 10000)) return;
     piGemeldet = neu;
@@ -56,6 +64,7 @@
   // und vor allen anderen angemeldet.
   function piTasteAbfangen(w) {
     if (!PI) return;
+    for (const ev of ['focusin', 'focusout']) w.addEventListener(ev, () => setTimeout(() => { meldePi(); syncAwake(); }, 0));
     for (const ev of ['keydown', 'keyup', 'keypress']) w.addEventListener(ev, (e) => {
       if (e.key !== PI_TASTE && e.code !== PI_TASTE) return;
       e.stopImmediatePropagation();
@@ -1614,7 +1623,7 @@
   const canPlayAudible = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
   function markAwake() {
     const v = awakeVideo();
-    root.classList.toggle('fh-awake-on', AWAKE_VIDEO ? piHaelt || (!!v && !v.paused && !v.muted) : !!wakeLock);
+    root.classList.toggle('fh-awake-on', AWAKE_VIDEO ? piWach() || (!!v && !v.paused && !v.muted) : !!wakeLock);
   }
   function lockScreen() {
     if (!('wakeLock' in navigator) || wakeLock || wakeLockPending || document.hidden) return;
@@ -1629,7 +1638,7 @@
   function awakeStart() {
     lockScreen();
     if (!AWAKE_VIDEO) return;
-    if (piHaelt) { videoStop(); return; }
+    if (piWach()) { videoStop(); return; }
     const v = awakeVideo();
     if (!v || document.hidden) return; // im Standby nutzt das Video nichts (und soll dann entladen bleiben)
     if (!v.getAttribute('src')) v.src = AWAKE_SRC; // nach dem Freigeben (awakeStop) neu laden
