@@ -16,18 +16,17 @@
     <meta property="og:title" content="Rezepte">
     <meta property="og:image" content="https://kueche-maue.duckdns.org:8443/kachel.jpg">
     <link rel="manifest" href="app.webmanifest">
-    <!-- Das große Symbol zuerst: Der Kühlschrank nimmt vermutlich nur das erste und fragt eine bekannte Adresse nie wieder ab.
-         Neues Symbol → Zahl hinter v erhöhen. -->
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <!-- Das große Symbol zuletzt: Der Kühlschrank-Browser lädt nur das letzte -->
     <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
     <link rel="stylesheet" href="styles_main.css">
-    <link rel="stylesheet" href="tokens.css?v=1f17adb9d3">
-    <link rel="stylesheet" href="fridge.css?v=1f17adb9d3">
+    <link rel="stylesheet" href="tokens.css?v=78ae7a7ed7">
+    <link rel="stylesheet" href="fridge.css?v=78ae7a7ed7">
     <script>
-        window.FRIDGE_BUILD = { v: "1b00f018", t: "01.01. 18:06" };
+        window.FRIDGE_BUILD = { v: "3824a296", t: "01.01. 18:27" };
         /* Küchen-App (Kühlschrank-Modus) früh aktivieren: Samsung Family Hub, als Home-Bildschirm-App gestartet (iPhone,
            eigener Speicher, deshalb ohne localStorage-Merker) oder per ?fridge (bleibt gemerkt). Abschalten mit ?fridge=0 */
         (function () {
@@ -46,7 +45,7 @@
             document.head.appendChild(tc);
         })();
     </script>
-    <script src="fridge.js?v=1f17adb9d3" defer></script>
+    <script src="fridge.js?v=78ae7a7ed7" defer></script>
 </head>
 <body>
     <div id="recipe-grid">

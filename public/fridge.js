@@ -327,8 +327,7 @@
     el.home.innerHTML = `<div class="fh-grid">${homeList.map((r) => card(r, cats.indexOf(homeCat(r)))).join('')}</div>
       <button class="fh-recent-toggle" id="fh-recent-toggle" data-act="toggle-recent" hidden></button>
       <div class="fh-msg" id="fh-nohit" hidden></div>
-      <button class="fh-version" data-act="reload">Stand ${esc(BUILD.t || '?')} · ${esc(BUILD.v)} · antippen zum Neuladen</button>
-      ${PI ? '<a class="fh-version" href="symboltest/">Symboltest öffnen</a>' : ''}`; // vorübergehend, mit assets/symboltest wieder entfernen
+      <button class="fh-version" data-act="reload">Stand ${esc(BUILD.t || '?')} · ${esc(BUILD.v)} · antippen zum Neuladen</button>`;
     // Filtern per CSS: eine Regel je Kategorie, umgeschaltet wird nur data-cat am Container (eine Änderung statt 31).
     // Unter „Alle“ (-1) blendet für jeden eigenen Bereich eine weitere Regel dessen Kacheln aus – außer bei einer Suche
     // (data-q): Die soll auch Backen und Kids finden.
