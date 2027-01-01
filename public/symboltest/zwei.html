@@ -20,5 +20,10 @@
 <p>P, S, I, T oder M: Das ist eines von unseren Bildern.<br>D: keins gefunden.</p>
 <p>Dann „Abbruch“.</p>
 <p>Danach fertig. <a href="/">Zur Küchen-App</a></p>
+<script>
+  // Der Pi soll hier weder Tasten drücken noch den Schoner starten
+  const da = () => document.hidden || fetch('/pi/kueche', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kuehlschrank': '1' }, body: '{"sichtbar":true,"wach":true,"tippt":true,"seite":"symboltest"}' }).catch(() => {});
+  da(); setInterval(da, 5000);
+</script>
 </body>
 </html>

@@ -61,7 +61,7 @@
     const sichtbar = !document.hidden;
     const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement() && !zurueck && Date.now() >= vollbildAb, tippt: sichtbar && piRuht(), taste: piTaste, seite: SEITE + (andereTabs ? ` +${andereTabs} Tab` : ''), ende: vollbildEnde };
     const neu = JSON.stringify(was);
-    if (!sofort && neu === piGemeldet && (!sichtbar || Date.now() - piZeit < 10000)) return;
+    if (!sofort && neu === piGemeldet && (!sichtbar || Date.now() - piZeit < 3500)) return; // alle 4 s ein Lebenszeichen, nur dann drückt der Pi
     piGemeldet = neu;
     piZeit = Date.now();
     fetch('/pi/kueche', { method: 'POST', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-Kuehlschrank': '1' }, body: neu })
@@ -327,7 +327,8 @@
     el.home.innerHTML = `<div class="fh-grid">${homeList.map((r) => card(r, cats.indexOf(homeCat(r)))).join('')}</div>
       <button class="fh-recent-toggle" id="fh-recent-toggle" data-act="toggle-recent" hidden></button>
       <div class="fh-msg" id="fh-nohit" hidden></div>
-      <button class="fh-version" data-act="reload">Stand ${esc(BUILD.t || '?')} · ${esc(BUILD.v)} · antippen zum Neuladen</button>`;
+      <button class="fh-version" data-act="reload">Stand ${esc(BUILD.t || '?')} · ${esc(BUILD.v)} · antippen zum Neuladen</button>
+      ${PI ? '<a class="fh-version" href="symboltest/">Symboltest öffnen</a>' : ''}`; // vorübergehend, mit assets/symboltest wieder entfernen
     // Filtern per CSS: eine Regel je Kategorie, umgeschaltet wird nur data-cat am Container (eine Änderung statt 31).
     // Unter „Alle“ (-1) blendet für jeden eigenen Bereich eine weitere Regel dessen Kacheln aus – außer bei einer Suche
     // (data-q): Die soll auch Backen und Kids finden.
