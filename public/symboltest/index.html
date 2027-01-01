@@ -15,11 +15,14 @@
 <style>body{font:600 26px/1.5 sans-serif;background:#12110f;color:#eee;padding:60px 50px}a{color:#d4f36a}h1{font-size:64px;margin:0}</style>
 </head>
 <body>
-<h1>Test 1</h1>
-<p>Stern antippen, dann „+Startbildschirm als App-Symbol“.<br>Welcher Buchstabe steht im Dialog?</p>
-<p>P, S, I, T oder M: Das ist eines von unseren Bildern.<br>D: keins gefunden.</p>
+<h1>Gegenprobe</h1>
+<p>Stern antippen, dann „+Startbildschirm als App-Symbol“.<br>Was steht im Dialog?</p>
 <p>Dann „Abbruch“.</p>
-<p><a href="zwei.html#/">Weiter zu Test 2</a></p>
+<p>Hier geht es nur noch um fremde Seiten: Zeigt der Dialog dort das echte Logo oder auch nur einen Buchstaben?</p>
+<p><a href="https://www.chefkoch.de/">1. Chefkoch</a></p>
+<p><a href="https://de.wikipedia.org/">2. Wikipedia</a></p>
+<p><a href="https://www.home-assistant.io/">3. Home Assistant</a></p>
+<p>Zurück kommst du jedes Mal mit dem Pfeil unten links.</p>
 <script>
   // Der Pi soll hier weder Tasten drücken noch den Schoner starten
   const da = () => document.hidden || fetch('/pi/kueche', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kuehlschrank': '1' }, body: '{"sichtbar":true,"wach":true,"tippt":true,"seite":"symboltest"}' }).catch(() => {});
