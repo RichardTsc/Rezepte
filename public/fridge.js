@@ -36,7 +36,7 @@
   // die Taste „Pause“: Das hält den Bildschirm wach, und der Tastendruck zählt für den Browser als Benutzergeste. Nur
   // damit lässt sich das Vollbild nach dem Standby ohne Berührung wieder einschalten.
   const PI = IS_FRIDGE && EMBED_SHOP;
-  const PI_TASTE = 'Pause'; // „Rollen“ und Umschalt zählen in Chromium nicht als Geste
+  const PI_TASTEN = ['Pause', 'Cancel']; // „Rollen“ und Umschalt zählen in Chromium nicht als Geste
   let piHaelt = false;   // der Pi hält den Bildschirm wach, das Wachhalte-Video ist dann unnötig
   let piGemeldet = '', piZeit = 0, piTaste = '';
   let vollbildEnde = '';  // Diagnose: wann das Vollbild zuletzt endete und ob die App dabei zu sehen war
@@ -66,7 +66,10 @@
     if (!PI) return;
     for (const ev of ['focusin', 'focusout']) w.addEventListener(ev, () => setTimeout(() => { meldePi(); syncAwake(); }, 0));
     for (const ev of ['keydown', 'keyup', 'keypress']) w.addEventListener(ev, (e) => {
-      if (e.key !== PI_TASTE && e.code !== PI_TASTE) return;
+      if (!PI_TASTEN.includes(e.key) && !PI_TASTEN.includes(e.code)) {
+        if (ev === 'keydown' && !tippt()) piTaste = `andere: ${e.key}/${e.code}/${e.keyCode}`; // Diagnose: So kommt eine unbekannte Taste an
+        return;
+      }
       e.stopImmediatePropagation();
       e.preventDefault();
       if (ev !== 'keydown') return;
