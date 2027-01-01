@@ -48,11 +48,18 @@
     try { if (a && a === shopFrame) a = a.contentDocument.activeElement; } catch { /* Seite gerade nicht erreichbar */ }
     return !!a && (a.tagName === 'TEXTAREA' || a.isContentEditable || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|reset|submit)$/.test(a.type)));
   }
-  const piWach = () => piHaelt && !tippt();
+  // Liegt ein Fenster des Browsers über der Seite (Menü, „Zum Startbildschirm hinzufügen“), ginge die Taste dorthin. Dann hat
+  // die Seite keinen Fokus. Darauf ist erst Verlass, wenn er bei einer Taste des Pi schon einmal richtig gemeldet wurde.
+  let fokusGilt = false;
+  const piRuht = () => tippt() || (fokusGilt && !document.hasFocus());
+  // „Zurück“ beendet das Vollbild, weil jemand an das Browser-Menü will. Dann holt es der Pi erst nach der nächsten Berührung,
+  // dem Aufwachen oder dem Neuladen wieder. Kurz warten, weil die Taste erst nach dem Ende des Vollbilds ankommen kann.
+  let zurueck = false, vollbildAb = 0;
+  const piWach = () => piHaelt && !piRuht();
   function meldePi(sofort) {
     if (!PI) return;
     const sichtbar = !document.hidden;
-    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement(), tippt: sichtbar && tippt(), taste: piTaste, seite: SEITE + (andereTabs ? ` +${andereTabs} Tab` : ''), ende: vollbildEnde };
+    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement() && !zurueck && Date.now() >= vollbildAb, tippt: sichtbar && piRuht(), taste: piTaste, seite: SEITE + (andereTabs ? ` +${andereTabs} Tab` : ''), ende: vollbildEnde };
     const neu = JSON.stringify(was);
     if (!sofort && neu === piGemeldet && (!sichtbar || Date.now() - piZeit < 10000)) return;
     piGemeldet = neu;
@@ -65,15 +72,17 @@
   // und vor allen anderen angemeldet.
   function piTasteAbfangen(w) {
     if (!PI) return;
-    for (const ev of ['focusin', 'focusout']) w.addEventListener(ev, () => setTimeout(() => { meldePi(); syncAwake(); }, 0));
+    for (const ev of ['focusin', 'focusout', 'focus', 'blur']) w.addEventListener(ev, () => setTimeout(() => { meldePi(); syncAwake(); }, 0));
     for (const ev of ['keydown', 'keyup', 'keypress']) w.addEventListener(ev, (e) => {
       if (!PI_TASTEN.includes(e.key) && !PI_TASTEN.includes(e.code)) {
+        if (ev === 'keydown' && e.key === 'BrowserBack') zurueck = true;
         if (ev === 'keydown' && !tippt()) piTaste = `andere: ${e.key}/${e.code}/${e.keyCode}`; // Diagnose: So kommt eine unbekannte Taste an
         return;
       }
       e.stopImmediatePropagation();
       e.preventDefault();
       if (ev !== 'keydown') return;
+      if (document.hasFocus()) fokusGilt = true;
       if (!fsElement()) piTaste = `${e.key}/${navigator.userActivation && navigator.userActivation.isActive ? 'Geste' : 'keine Geste'}/${Math.round(performance.now() - sichtbarSeit)} ms`;
       tryFullscreen(null);
     }, true);
@@ -1907,6 +1916,8 @@
     root.classList.toggle('fh-fs', !!fsElement()); // im Vollbild wird der Vollbild-Knopf ausgeblendet
     if (!fsElement()) vollbildEnde = `${new Date().toLocaleTimeString('de-DE')} ${document.hidden ? 'verdeckt' : 'sichtbar'} ${view}`;
     setTimeout(fitStep, 300);
+    if (fsElement()) zurueck = false;
+    else if (!document.hidden) { vollbildAb = Date.now() + 700; setTimeout(meldePi, 750); }
     meldePi();
   }
   document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -2056,6 +2067,7 @@
     if (document.hidden) { meldePi(true); goingToSleep(); return; }
     lastInteraction = Date.now(); // Aufwecken per Berührung → wieder 2 Minuten wach
     sichtbarSeit = performance.now();
+    zurueck = false;
     meldePi(true); // zuerst, damit das Vollbild ohne Verzögerung kommt
     syncAwake();
     refreshBadge();
