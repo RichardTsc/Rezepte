@@ -39,6 +39,7 @@
   const PI_TASTEN = ['Pause', 'Cancel']; // „Rollen“ und Umschalt zählen in Chromium nicht als Geste
   let piHaelt = false;   // der Pi hält den Bildschirm wach, das Wachhalte-Video ist dann unnötig
   let piGemeldet = '', piZeit = 0, piTaste = '';
+  let sichtbarSeit = 0;   // Diagnose: wie lange es vom Laden bzw. Aufwachen bis zur Taste dauert
   let vollbildEnde = '';  // Diagnose: wann das Vollbild zuletzt endete und ob die App dabei zu sehen war
   // Solange ein Textfeld aktiv ist (auch im Einkauf), darf der Pi nichts drücken: Bei jeder echten Taste blendet der
   // Kühlschrank seine Bildschirmtastatur aus („Hardware-Tastatur erkannt“). Wach hält dann das Video.
@@ -73,7 +74,7 @@
       e.stopImmediatePropagation();
       e.preventDefault();
       if (ev !== 'keydown') return;
-      piTaste = `${e.key}/${e.code}/${navigator.userActivation && navigator.userActivation.isActive ? 'Geste' : 'keine Geste'}`;
+      if (!fsElement()) piTaste = `${e.key}/${navigator.userActivation && navigator.userActivation.isActive ? 'Geste' : 'keine Geste'}/${Math.round(performance.now() - sichtbarSeit)} ms`;
       tryFullscreen(null);
     }, true);
   }
@@ -2054,8 +2055,9 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { meldePi(true); goingToSleep(); return; }
     lastInteraction = Date.now(); // Aufwecken per Berührung → wieder 2 Minuten wach
+    sichtbarSeit = performance.now();
+    meldePi(true); // zuerst, damit das Vollbild ohne Verzögerung kommt
     syncAwake();
-    meldePi(true);
     refreshBadge();
     if (view === 'shop' && !shopFrame) showShop(''); // Einkauf wurde im Standby entladen
     if (view === 'plan') loadPlan(false);
