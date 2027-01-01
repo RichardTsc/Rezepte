@@ -30,6 +30,42 @@
   }
   const SESSION_MAX_AGE = 12 * 3600 * 1000;
 
+  // ---------- Pi am Kühlschrank ----------
+  // Hinter der Service-Klappe steckt ein Raspberry Pi, der sich als USB-Stick und USB-Tastatur ausgibt (Projekt
+  // home-kuehlschrank-bilder). Die App meldet ihm über den Gateway, ob sie zu sehen ist und was sie braucht. Er drückt dann
+  // die Taste „Pause“: Das hält den Bildschirm wach, und der Tastendruck zählt für den Browser als Benutzergeste. Nur
+  // damit lässt sich das Vollbild nach dem Standby ohne Berührung wieder einschalten.
+  const PI = IS_FRIDGE && EMBED_SHOP;
+  const PI_TASTE = 'Pause'; // „Rollen“ und Umschalt zählen in Chromium nicht als Geste
+  let piHaelt = false;   // der Pi hält den Bildschirm wach, das Wachhalte-Video ist dann unnötig
+  let piGemeldet = '', piZeit = 0, piTaste = '';
+  function meldePi(sofort) {
+    if (!PI) return;
+    const sichtbar = !document.hidden;
+    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement(), taste: piTaste };
+    const neu = JSON.stringify(was);
+    if (!sofort && neu === piGemeldet && (!sichtbar || Date.now() - piZeit < 10000)) return;
+    piGemeldet = neu;
+    piZeit = Date.now();
+    fetch('/pi/kueche', { method: 'POST', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-Kuehlschrank': '1' }, body: neu })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((a) => { piHaelt = !!(a && a.haelt); markAwake(); }, () => { piHaelt = false; }); // Pi weg → wieder das Video
+  }
+  // Die Taste des Pi ist keine Berührung: nichts davon darf bei den übrigen Tasten-Listenern ankommen. Deshalb am Fenster
+  // und vor allen anderen angemeldet.
+  function piTasteAbfangen(w) {
+    if (!PI) return;
+    for (const ev of ['keydown', 'keyup', 'keypress']) w.addEventListener(ev, (e) => {
+      if (e.key !== PI_TASTE && e.code !== PI_TASTE) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (ev !== 'keydown') return;
+      piTaste = `${e.key}/${e.code}/${navigator.userActivation && navigator.userActivation.isActive ? 'Geste' : 'keine Geste'}`;
+      tryFullscreen(null);
+    }, true);
+  }
+  piTasteAbfangen(window);
+
   // ---------- Speicher ----------
   const store = {
     get(key, fallback) {
@@ -651,6 +687,7 @@
     shopFrame.addEventListener('load', () => {
       try {
         const w = shopFrame.contentWindow;
+        piTasteAbfangen(w);
         for (const ev of ['pointerdown', 'touchstart', 'keydown', 'scroll']) w.addEventListener(ev, markActive, { capture: true, passive: true });
         // Auch eine Berührung im Einkauf schaltet ins Vollbild (die Geste gilt für die einbettende Seite mit)
         for (const ev of ['pointerdown', 'mousedown', 'touchend', 'keydown']) w.addEventListener(ev, () => tryFullscreen(null), true);
@@ -1576,7 +1613,7 @@
   const canPlayAudible = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
   function markAwake() {
     const v = awakeVideo();
-    root.classList.toggle('fh-awake-on', AWAKE_VIDEO ? !!v && !v.paused && !v.muted : !!wakeLock);
+    root.classList.toggle('fh-awake-on', AWAKE_VIDEO ? piHaelt || (!!v && !v.paused && !v.muted) : !!wakeLock);
   }
   function lockScreen() {
     if (!('wakeLock' in navigator) || wakeLock || wakeLockPending || document.hidden) return;
@@ -1591,6 +1628,7 @@
   function awakeStart() {
     lockScreen();
     if (!AWAKE_VIDEO) return;
+    if (piHaelt) { videoStop(); return; }
     const v = awakeVideo();
     if (!v || document.hidden) return; // im Standby nutzt das Video nichts (und soll dann entladen bleiben)
     if (!v.getAttribute('src')) v.src = AWAKE_SRC; // nach dem Freigeben (awakeStop) neu laden
@@ -1604,10 +1642,13 @@
   // Beim Anhalten das Video ganz entladen (src entfernen): Der Mediaplayer des Kühlschranks hält sonst seine Dekoder-
   // Ressourcen, auch über den Standby hinweg – ein Kandidat für die Abstürze beim Aufwachen.
   const AWAKE_SRC = 'keepawake-bg.mp4';
-  function awakeStop() {
+  function videoStop() {
     const v = awakeVideo();
     if (v && !v.paused) v.pause();
     if (v && v.getAttribute('src')) { v.removeAttribute('src'); v.load(); }
+  }
+  function awakeStop() {
+    videoStop();
     if (wakeLock) { const l = wakeLock; wakeLock = null; l.release().catch(() => {}); markAwake(); }
   }
   function syncAwake() { if (wantAwake()) awakeStart(); else awakeStop(); }
@@ -1818,6 +1859,7 @@
     for (const c of el.clocks) c.textContent = clock;
     if (view === 'plan' && planDay && planDay !== isoDate(new Date())) { renderPlan(); loadPlan(true); } // Mitternacht
     syncAwake(); // 2-Minuten-Regel, Timer und Alarm laufend nachführen
+    meldePi();
     if (shopFrame && view !== 'shop' && shopLeftAt && Date.now() - shopLeftAt > 5 * 60 * 1000) unloadShop();
     heartbeat();
     const now = Date.now();
@@ -1850,6 +1892,7 @@
   function onFullscreenChange() {
     root.classList.toggle('fh-fs', !!fsElement()); // im Vollbild wird der Vollbild-Knopf ausgeblendet
     setTimeout(fitStep, 300);
+    meldePi();
   }
   document.addEventListener('fullscreenchange', onFullscreenChange);
   document.addEventListener('webkitfullscreenchange', onFullscreenChange);
@@ -1995,9 +2038,10 @@
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { goingToSleep(); return; }
+    if (document.hidden) { meldePi(true); goingToSleep(); return; }
     lastInteraction = Date.now(); // Aufwecken per Berührung → wieder 2 Minuten wach
     syncAwake();
+    meldePi(true);
     refreshBadge();
     if (view === 'shop' && !shopFrame) showShop(''); // Einkauf wurde im Standby entladen
     if (view === 'plan') loadPlan(false);
