@@ -39,10 +39,11 @@
   const PI_TASTE = 'Pause'; // „Rollen“ und Umschalt zählen in Chromium nicht als Geste
   let piHaelt = false;   // der Pi hält den Bildschirm wach, das Wachhalte-Video ist dann unnötig
   let piGemeldet = '', piZeit = 0, piTaste = '';
+  let vollbildEnde = '';  // Diagnose: wann das Vollbild zuletzt endete und ob die App dabei zu sehen war
   function meldePi(sofort) {
     if (!PI) return;
     const sichtbar = !document.hidden;
-    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement(), taste: piTaste };
+    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement(), taste: piTaste, seite: SEITE, ende: vollbildEnde };
     const neu = JSON.stringify(was);
     if (!sofort && neu === piGemeldet && (!sichtbar || Date.now() - piZeit < 10000)) return;
     piGemeldet = neu;
@@ -1891,6 +1892,7 @@
   }
   function onFullscreenChange() {
     root.classList.toggle('fh-fs', !!fsElement()); // im Vollbild wird der Vollbild-Knopf ausgeblendet
+    if (!fsElement()) vollbildEnde = `${new Date().toLocaleTimeString('de-DE')} ${document.hidden ? 'verdeckt' : 'sichtbar'} ${view}`;
     setTimeout(fitStep, 300);
     meldePi();
   }
@@ -2084,6 +2086,11 @@
   // länger als 2 h, still neu laden (frische Seite = wenig Speicher), solange nicht gekocht wird und kein Timer läuft.
   const T_LOAD = Date.now();
   const LOAD_ID = T_LOAD.toString(36);
+  // Diagnose für den Pi: welche Seite das ist und wie sie entstand (navigate, reload, nach Absturz)
+  const SEITE = [LOAD_ID, (performance.getEntriesByType('navigation')[0] || {}).type, (() => {
+    const a = store.get('alive', null);
+    return a && a.id !== store.get('clean', null) ? 'nach Absturz' : '';
+  })()].join(' ').trim();
   function goingToSleep() {
     awakeStop();
     unloadShop();
