@@ -12,6 +12,9 @@
          Viewport um die Statusleistenhöhe zu kurz, unten bleibt ein ungezeichneter Streifen (WebKit-Bug 301108).
          iOS liest den Wert beim Hinzufügen zum Home-Bildschirm, Änderungen wirken erst nach Neu-Hinzufügen. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <!-- Vorschaubild, z. B. für die Karte „+Startbildsch. als Shortcut“ am Kühlschrank -->
+    <meta property="og:title" content="Rezepte">
+    <meta property="og:image" content="https://kueche-maue.duckdns.org:8443/kachel.jpg">
     <link rel="manifest" href="app.webmanifest">
     <!-- Das große Symbol zuerst: Der Kühlschrank nimmt vermutlich nur das erste und fragt eine bekannte Adresse nie wieder ab.
          Neues Symbol → Zahl hinter v erhöhen. -->
@@ -24,7 +27,7 @@
     <link rel="stylesheet" href="tokens.css?v=c5397819da">
     <link rel="stylesheet" href="fridge.css?v=c5397819da">
     <script>
-        window.FRIDGE_BUILD = { v: "5d6f78d3", t: "01.01. 17:00" };
+        window.FRIDGE_BUILD = { v: "7cbad5c3", t: "01.01. 17:10" };
         /* Küchen-App (Kühlschrank-Modus) früh aktivieren: Samsung Family Hub, als Home-Bildschirm-App gestartet (iPhone,
            eigener Speicher, deshalb ohne localStorage-Merker) oder per ?fridge (bleibt gemerkt). Abschalten mit ?fridge=0 */
         (function () {
