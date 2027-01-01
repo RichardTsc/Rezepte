@@ -51,7 +51,7 @@
   function meldePi(sofort) {
     if (!PI) return;
     const sichtbar = !document.hidden;
-    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement(), tippt: sichtbar && tippt(), taste: piTaste, seite: SEITE, ende: vollbildEnde };
+    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement(), tippt: sichtbar && tippt(), taste: piTaste, seite: SEITE + (andereTabs ? ` +${andereTabs} Tab` : ''), ende: vollbildEnde };
     const neu = JSON.stringify(was);
     if (!sofort && neu === piGemeldet && (!sichtbar || Date.now() - piZeit < 10000)) return;
     piGemeldet = neu;
@@ -2103,6 +2103,29 @@
     const a = store.get('alive', null);
     return a && a.id !== store.get('clean', null) ? 'nach Absturz' : '';
   })()].join(' ').trim();
+
+  // ---------- Nur ein Tab ----------
+  // Der Kühlschrank öffnet die Verknüpfung manchmal in einem neuen Tab. Wer zu sehen ist, sagt Bescheid, und jeder verdeckte Tab
+  // schließt sich. Lässt der Browser das nicht zu, wechselt er auf die leere pause.html: Die belegt kaum Speicher und öffnet die
+  // App erst wieder, wenn man sie ansieht. Timer und „zuletzt gekocht“ liegen im gemeinsamen Speicher und überstehen das.
+  let andereTabs = 0; // Diagnose für den Pi: so viele Tabs haben dieser Seite Platz gemacht
+  (function nurEinTab() {
+    if (!IS_FRIDGE || !('BroadcastChannel' in window)) return;
+    const kanal = new BroadcastChannel('kueche-tab');
+    let geht = false;
+    const da = () => { if (!document.hidden) kanal.postMessage('da'); };
+    kanal.onmessage = (e) => {
+      if (e.data === 'weg') { andereTabs++; return; }
+      if (e.data !== 'da' || !document.hidden || geht) return;
+      geht = true;
+      kanal.postMessage('weg');
+      window.close();
+      setTimeout(() => location.replace('pause.html'), 500);
+    };
+    da();
+    setTimeout(da, 3000); // beim ersten Mal gilt der alte Tab womöglich noch als sichtbar
+    document.addEventListener('visibilitychange', da);
+  })();
   function goingToSleep() {
     awakeStop();
     unloadShop();
