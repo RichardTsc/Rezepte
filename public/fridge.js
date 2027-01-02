@@ -37,7 +37,8 @@
   // damit lässt sich das Vollbild nach dem Standby ohne Berührung wieder einschalten.
   const PI = IS_FRIDGE && EMBED_SHOP;
   const PI_TASTEN = ['Pause', 'Cancel']; // „Rollen“ und Umschalt zählen in Chromium nicht als Geste
-  let piHaelt = false;   // der Pi hält den Bildschirm wach, das Wachhalte-Video ist dann unnötig
+  let piHaelt = PI ? null : false; // der Pi hält den Bildschirm wach, das Wachhalte-Video ist dann unnötig. null: noch keine Antwort
+  let piFehler = 0;
   let piGemeldet = '', piZeit = 0, piTaste = '';
   let sichtbarSeit = 0;   // Diagnose: wie lange es vom Laden bzw. Aufwachen bis zur Taste dauert
   let vollbildEnde = '';  // Diagnose: wann das Vollbild zuletzt endete und ob die App dabei zu sehen war
@@ -59,15 +60,22 @@
   function meldePi(sofort) {
     if (!PI) return;
     const sichtbar = !document.hidden;
-    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement() && !zurueck && Date.now() >= vollbildAb, tippt: sichtbar && piRuht(), taste: piTaste, seite: SEITE + (andereTabs ? ` +${andereTabs} Tab` : ''), ende: vollbildEnde };
+    const was = { sichtbar, wach: sichtbar && !!wantAwake(), vollbild: sichtbar && autoFs && !fsElement() && !zurueck && !gesperrt && Date.now() >= vollbildAb, tippt: sichtbar && piRuht(), taste: piTaste, seite: SEITE + (andereTabs ? ` +${andereTabs} Tab` : ''), ende: vollbildEnde };
     const neu = JSON.stringify(was);
     if (!sofort && neu === piGemeldet && (!sichtbar || Date.now() - piZeit < 3500)) return; // alle 4 s ein Lebenszeichen, nur dann drückt der Pi
     piGemeldet = neu;
     piZeit = Date.now();
     fetch('/pi/kueche', { method: 'POST', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-Kuehlschrank': '1' }, body: neu })
       .then((r) => (r.ok ? r.json() : null))
-      .then((a) => { piHaelt = !!(a && a.haelt); markAwake(); }, () => { piHaelt = false; }); // Pi weg → wieder das Video
+      .then((a) => { if (!a) throw 0; piFehler = 0; piHaelt = !!a.haelt; markAwake(); })
+      .catch(() => { if (++piFehler >= 2) piHaelt = false; }); // Pi weg → wieder das Video (beim Aufwachen fehlt das WLAN oft kurz)
   }
+  // Systemtasten des Kühlschranks (Code 0) kommen auch bei der App an, sind aber keine Berührung. Bis 2.1.2027 forderte sie
+  // dabei Vollbild an und startete das Wachhalte-Video, während der Bildschirm gerade ausging. Beim Aufwachen danach stürzte
+  // die Seite ab („Renderer process has crashed!“). „LaunchScreenSaver“ heißt: Der Bildschirm wird gesperrt. Dann gibt die App
+  // alles frei und will bis zur nächsten Berührung oder zum Aufwachen nichts mehr.
+  let gesperrt = false;
+  const systemTaste = (e) => !e.keyCode && (e.key === 'Unidentified' || /^Launch/.test(e.key));
   // Die Taste des Pi ist keine Berührung: nichts davon darf bei den übrigen Tasten-Listenern ankommen. Deshalb am Fenster
   // und vor allen anderen angemeldet.
   function piTasteAbfangen(w) {
@@ -77,6 +85,9 @@
       if (!PI_TASTEN.includes(e.key) && !PI_TASTEN.includes(e.code)) {
         if (ev === 'keydown' && e.key === 'BrowserBack') zurueck = true;
         if (ev === 'keydown' && !tippt()) piTaste = `andere: ${e.key}/${e.code}/${e.keyCode}`; // Diagnose: So kommt eine unbekannte Taste an
+        if (!systemTaste(e)) return;
+        e.stopImmediatePropagation();
+        if (ev === 'keydown' && e.key === 'LaunchScreenSaver') { gesperrt = true; awakeStop(); heartbeat(true); meldePi(true); }
         return;
       }
       e.stopImmediatePropagation();
@@ -1629,7 +1640,7 @@
   let wakeLockPending = false;
   let awakeGrace = 0; // kurz nach „Kochen starten“/Timer schon wach halten, damit die Sperre noch in der Geste angefragt wird
   const awakeVideo = () => document.getElementById('fh-awake');
-  const wantAwake = () => settings.keepAwake &&
+  const wantAwake = () => settings.keepAwake && !gesperrt &&
     (view === 'cook' || Date.now() < awakeGrace || timers.some((t) => !t.rung) || !el.alarm.hidden ||
       (IS_FRIDGE && Date.now() - lastInteraction < AWAKE_AFTER_TOUCH_MS));
   // Mit Ton darf ein Video erst nach einer Berührung der Seite laufen (Autoplay-Regel), danach jederzeit
@@ -1651,7 +1662,9 @@
   function awakeStart() {
     lockScreen();
     if (!AWAKE_VIDEO) return;
-    if (piWach()) { videoStop(); return; }
+    // Mit dem Pi braucht es das Video nur beim Tippen. Fehlt der Seite bloß der Fokus (Browser-Menü, Sperren), bleibt es aus:
+    // Läuft es, während der Bildschirm ausgeht, stürzt die Seite beim Aufwachen ab.
+    if (piHaelt === null || (piHaelt && !tippt())) { videoStop(); return; }
     const v = awakeVideo();
     if (!v || document.hidden) return; // im Standby nutzt das Video nichts (und soll dann entladen bleiben)
     if (!v.getAttribute('src')) v.src = AWAKE_SRC; // nach dem Freigeben (awakeStop) neu laden
@@ -1675,7 +1688,7 @@
     if (wakeLock) { const l = wakeLock; wakeLock = null; l.release().catch(() => {}); markAwake(); }
   }
   function syncAwake() { if (wantAwake()) awakeStart(); else awakeStop(); }
-  function markActive() { lastInteraction = Date.now(); syncAwake(); }
+  function markActive() { gesperrt = false; lastInteraction = Date.now(); syncAwake(); }
   for (const ev of ['pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel']) document.addEventListener(ev, markActive, { capture: true, passive: true });
   for (const ev of ['playing', 'pause', 'volumechange']) awakeVideo().addEventListener(ev, markAwake);
 
@@ -2067,7 +2080,7 @@
     if (document.hidden) { meldePi(true); goingToSleep(); return; }
     lastInteraction = Date.now(); // Aufwecken per Berührung → wieder 2 Minuten wach
     sichtbarSeit = performance.now();
-    zurueck = false;
+    zurueck = gesperrt = false;
     meldePi(true); // zuerst, damit das Vollbild ohne Verzögerung kommt
     syncAwake();
     refreshBadge();
@@ -2115,7 +2128,7 @@
   // Diagnose für den Pi: welche Seite das ist und wie sie entstand (navigate, reload, nach Absturz)
   const SEITE = [LOAD_ID, (performance.getEntriesByType('navigation')[0] || {}).type, (() => {
     const a = store.get('alive', null);
-    return a && a.id !== store.get('clean', null) ? 'nach Absturz' : '';
+    return a && a.id !== store.get('clean', null) ? `nach Absturz${a.video ? ' mit Video' : ''}` : '';
   })()].join(' ').trim();
 
   // ---------- Nur ein Tab ----------
